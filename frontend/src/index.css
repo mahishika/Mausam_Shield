@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+  }
+}
+
+@keyframes ms-flow-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes ms-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes ms-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ms-dot-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.ms-flow-line {
+  stroke-dasharray: 8 6;
+  animation: ms-flow-dash 1.2s linear infinite;
+}
+
+.ms-flow-line-fast {
+  stroke-dasharray: 6 5;
+  animation: ms-flow-dash 0.65s linear infinite;
+}
+
+.ms-pulse-ring {
+  animation: ms-pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.ms-fade-up {
+  animation: ms-fade-up 0.32s ease-out both;
+}
+
+.ms-typing-dot {
+  animation: ms-dot-bounce 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-flow-line,
+  .ms-flow-line-fast,
+  .ms-pulse-ring,
+  .ms-fade-up,
+  .ms-typing-dot {
+    animation: none;
+  }
+}

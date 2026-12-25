@@ -1,0 +1,19 @@
+FROM python:3.12.9-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+WORKDIR /app
+
+COPY services/requirements.runtime.txt /app/requirements.runtime.txt
+RUN pip install --no-cache-dir -r /app/requirements.runtime.txt
+
+COPY services /app/services
+COPY gateway /app/gateway
+
+RUN useradd -m -u 10001 mausam \
+    && mkdir -p /data/private/radar /data/public/radar /data/backups /data/append_only_backups /data/evidence /data/quarantine /data/uploads \
+    && chown -R mausam:mausam /app /data
+
+USER mausam

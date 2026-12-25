@@ -1,0 +1,237 @@
+services:
+  gateway:
+    build:
+      context: ./gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - MODSEC_RULE_ENGINE=On
+    networks:
+      - public_net
+    depends_on:
+      - frontend
+      - api-main
+      - api-standby
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    networks:
+      - public_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  api-main:
+    build:
+      context: .
+      dockerfile: services/Dockerfile.python
+    command: ["python", "-m", "services.api_service.app"]
+    env_file:
+      - .env
+    environment:
+      - MAUSAM_ENV=docker
+      - SERVICE_ROLE=api-main
+      - PORT=5002
+      - MAUSAM_BIND_HOST=0.0.0.0
+      - PUBLIC_DB_PATH=/data/public/mausam_public.db
+      - PUBLIC_RADAR_DIR=/data/public/radar
+      - DATA_SERVICE_URL=http://data-service:5001
+    volumes:
+      - public_data:/data/public:ro
+    depends_on:
+      - data-service
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - public_net
+      - private_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  api-standby:
+    build:
+      context: .
+      dockerfile: services/Dockerfile.python
+    command: ["python", "-m", "services.api_service.app"]
+    env_file:
+      - .env
+    environment:
+      - MAUSAM_ENV=docker
+      - SERVICE_ROLE=api-standby
+      - PORT=5003
+      - MAUSAM_BIND_HOST=0.0.0.0
+      - PUBLIC_DB_PATH=/data/public/mausam_public.db
+      - PUBLIC_RADAR_DIR=/data/public/radar
+      - DATA_SERVICE_URL=http://data-service:5001
+    volumes:
+      - public_data:/data/public:ro
+    depends_on:
+      - data-service
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - public_net
+      - private_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  data-service:
+    build:
+      context: .
+      dockerfile: services/Dockerfile.python
+    command: ["python", "-m", "services.data_service.app"]
+    env_file:
+      - .env
+    environment:
+      - PORT=5001
+      - MAUSAM_BIND_HOST=0.0.0.0
+      - PRIVATE_DB_PATH=/data/private/mausam_private.db
+      - PUBLIC_DB_PATH=/data/public/mausam_public.db
+      - PRIVATE_RADAR_DIR=/data/private/radar
+      - PUBLIC_RADAR_DIR=/data/public/radar
+    volumes:
+      - private_data:/data/private
+      - public_data:/data/public
+    networks:
+      - private_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  admin-api:
+    build:
+      context: .
+      dockerfile: services/Dockerfile.python
+    command: ["python", "-m", "services.admin_api.app"]
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:5004:5004"
+    environment:
+      - MAUSAM_BIND_HOST=0.0.0.0
+      - PORT=5004
+      - DATA_SERVICE_URL=http://data-service:5001
+      - API_MAIN_URL=http://api-main:5002
+      - API_STANDBY_URL=http://api-standby:5003
+      - MONITOR_URL=http://monitor:5005
+      - BACKUP_URL=http://backup:5006
+      - GATEWAY_URL=http://gateway:8080
+      - PRIVATE_DB_PATH=/data/private/mausam_private.db
+      - PUBLIC_DB_PATH=/data/public/mausam_public.db
+      - PRIVATE_RADAR_DIR=/data/private/radar
+      - PUBLIC_RADAR_DIR=/data/public/radar
+      - EVIDENCE_DIR=/data/evidence
+      - QUARANTINE_DIR=/data/quarantine
+    volumes:
+      - private_data:/data/private
+      - public_data:/data/public
+      - evidence_data:/data/evidence
+      - quarantine_data:/data/quarantine
+    depends_on:
+      - data-service
+    networks:
+      - public_net
+      - private_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  monitor:
+    build:
+      context: .
+      dockerfile: services/Dockerfile.python
+    command: ["python", "-m", "services.monitor.app"]
+    env_file:
+      - .env
+    environment:
+      - PORT=5005
+      - MAUSAM_BIND_HOST=0.0.0.0
+      - DATA_SERVICE_URL=http://data-service:5001
+      - API_MAIN_URL=http://api-main:5002
+      - API_STANDBY_URL=http://api-standby:5003
+      - BACKUP_URL=http://backup:5006
+      - PRIVATE_DB_PATH=/data/private/mausam_private.db
+      - PUBLIC_DB_PATH=/data/public/mausam_public.db
+      - PRIVATE_RADAR_DIR=/data/private/radar
+      - PUBLIC_RADAR_DIR=/data/public/radar
+      - EVIDENCE_DIR=/data/evidence
+    volumes:
+      - private_data:/data/private
+      - public_data:/data/public
+      - evidence_data:/data/evidence
+    networks:
+      - private_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  backup:
+    build:
+      context: .
+      dockerfile: services/Dockerfile.python
+    command: ["python", "-m", "services.backup.app"]
+    env_file:
+      - .env
+    environment:
+      - PORT=5006
+      - MAUSAM_BIND_HOST=0.0.0.0
+      - PRIVATE_DB_PATH=/data/private/mausam_private.db
+      - PUBLIC_DB_PATH=/data/public/mausam_public.db
+      - PRIVATE_RADAR_DIR=/data/private/radar
+      - PUBLIC_RADAR_DIR=/data/public/radar
+      - BACKUP_DIR=/data/backups
+      - APPEND_ONLY_BACKUP_DIR=/data/append_only_backups
+    volumes:
+      - private_data:/data/private
+      - public_data:/data/public
+      - backup_data:/data/backups
+      - append_only_data:/data/append_only_backups
+    networks:
+      - private_net
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+networks:
+  public_net:
+    driver: bridge
+  private_net:
+    driver: bridge
+
+volumes:
+  private_data:
+  public_data:
+  backup_data:
+  append_only_data:
+  evidence_data:
+  quarantine_data:

@@ -1,0 +1,21 @@
+# Environment & secrets
+.env
+*.pem
+*.key
+
+# Python
+.venv/
+.venv-mac/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Runtime data & evidence
+runtime/
+*.db
+*.db-shm
+*.db-wal
